@@ -37,14 +37,18 @@ mgs:(
 {,/sld[x;y;]'ds})
 
 / pseudolegal moves for a board
-plm:{[b],/{x,'(mgs@b@x)[b;x]}'&0<b}
+p:{[b],/{x,'(mgs@b@x)[b;x]}'&0<b}
 
 / predicate for check
-c:{o:*:'|:'119-plm[|-b];~(#o)=o?b?2}
+/ we can use ,/ rather than *:'|:' because we know the king won't be a start square
+c:{o:,/119-p[|-x];~(#o)=o?x?2}
+
 / legal moves are pseudolegal moves that do not leave you in check.
-lm:{&~c mv[x;]'plm x}
+/ x:board
+l:{m:p x;m@&~c'mv[x;]'m}
+
 / evaluate position
-/eval:{+/pv@'x}
+e:{+/pv@'x}
 
 / print board
 / TODO: update for mailbox
