@@ -26,8 +26,7 @@ K:j 8 12 19 21
 / returns function that takes x:board, y:square
 / x: board, y: square, z: direction
 / cases are in order empty, enemy, else friend (or edge)
-s:{t:y+z;o:x@t;:[0=o;t,s[x;t;z];o<0;,t;()]}
-S:{{,/s[x;y;]'z}[;;x]}
+S:{{,/{t:y+z;o:x@t;:[0=o;t,s[x;t;z];o<0;,t;()]}[x;y;]'z}[;;x]}
 
 / pseudolegal moves for a board
 / uses a list of move generators
