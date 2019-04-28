@@ -7,7 +7,7 @@ w:{(,8),x,,8}
 / empty:(20#8),/(8#,w 8#0),20#8
 
 / white home row pieces
-h:(5 3 4 2 9 4 3 5;8#1)
+h:(5 3 4 9 2 4 3 5;8#1)
 / start position
 b:(20#8),/(w'h),/(4#,w 8#0),(w'|(-h)),20#8
 
@@ -41,8 +41,8 @@ S R
 ;;{[x;y]()}
 S d)@x@y)[x;y]}[b;]'&0<b}
 
-/ reverse board
-r:{|-x}
+/ reverse board (accounting for boundary squares, which shouldn't flip)
+r:{|-@[x;&8=x;:;-8]}
 
 / predicate for check
 / we can use ,/ rather than *:'|:' because we know the king won't be a start square
@@ -66,9 +66,13 @@ t:{0=#l x}
 / print board and read next move
 P:{`0:"\n"/|12 10#{x@(?b@<b)?y}["qrbnkp.PKNBR/Q";]'|x;+/'(1 10*)'(-96 -47+)'_ic 0 2_ 0:`}
 
-/negamax search: return best child of root node
+/dbg:{`0:"\n"/|12 10#{x@(?b@<b)?y}["qrbnkp.PKNBR/Q";]'|x}
+/negamax search: return score of node
 /TODO:inline
 /x:board, y:depth, z: color
 q:{:[(t b)|0=y;z*v x;|/-q[;y-1;-z]'r'm[x;]'119-l r x]}
 
-/{~t x} {b:m[x;P[]];M:l b;m[b;q[r b;3;-1];b]}/b
+C:{{~t x} {B:m[x;P x]
+M:l r B
+m[B;*M@<{q[r x;1;-1]}'m[B;]'M]
+}/b}
