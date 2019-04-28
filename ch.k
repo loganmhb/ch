@@ -2,14 +2,14 @@
 / Chess engine
 /
 / wrap a row in null boundary squares
-w:{(,0N),x,,0N}
+w:{(,8),x,,8}
 
-/ empty:(20#0N),/(8#,w 8#0),20#0N
+/ empty:(20#8),/(8#,w 8#0),20#8
 
 / white home row pieces
 h:(5 3 4 2 9 4 3 5;8#1)
 / start position
-b:(20#0N),/(w'h),/(4#,w 8#0),(w'|(-h)),20#0N
+b:(20#8),/(w'h),/(4#,w 8#0),(w'|(-h)),20#8
 
 / Sliding piece logic
 /join with negated self
@@ -22,53 +22,54 @@ d:D,R
 K:j 8 12 19 21
 
 / slider moves
+/ takes a list of directions
+/ returns function that takes x:board, y:square
 / x: board, y: square, z: direction
-/ cases are in order empty, edge, enemy, (else) friend
-s:{t:y+z;o:x@t;:[0=o;t,_f[x;t;z];0N=o;();o<0;,t;()]}
-
-/ "free" square, either empty or enemy
-f:{(~0<x)&~0N=x}
-/ index list of move generators by piece value
-/ x: board, y: square for all generators
+/ cases are in order empty, enemy, else friend (or edge)
+s:{t:y+z;o:x@t;:[0=o;t,s[x;t;z];o<0;,t;()]}
+S:{{,/s[x;y;]'z}[;;x]}
 
 / pseudolegal moves for a board
-/ TODO: fix pawn generator to reuse code for advancing cases
-/ something like v:if[y<40;10 20;,10];...
-p:{[b],/{x,'((
-{y+((,20)@&(y<40)&0=x@y+20),((,10)@&0=x@y+10),9 11@&{(x<0)&~x=0N}x@y+9 11}
-{y+d@&f x@y+d}
-{y+K@&f x@y+K}
-{,/s[x;y;]'D}
-{,/s[x;y;]'R}
-;;
-{,/s[x;y;]'d})@b@x)[b;x]}'&0<b}
+/ uses a list of move generators
+/ x: board
+/ generators: x=board, y=square
+p:{[b],/{y,'((
+{v::[y<40;10 20;,10];y+(v@&0=x@y+v),9 11@&0>x@y+9 11}
+{y+d@&1>x@y+d}
+{y+K@&1>x@y+K}
+S D
+S R
+;;{[x;y]()}
+S d)@x@y)[x;y]}[b;]'&0<b}
+
+/ reverse board
+r:{|-x}
 
 / predicate for check
 / we can use ,/ rather than *:'|:' because we know the king won't be a start square
-c:{o:,/119-p[|-x];~(#o)=o?x?2}
+c:{o:,/119-p r x;~(#o)=o?x?2}
 
 / legal moves are pseudolegal moves that do not leave you in check.
 / x:board
-l:{M:p x;M@&~c'm[x;]'M}
+l:{p[x]@&~c'm x'p x}
 
-/ evaluate position (just sum up the board, special case for checkmate)
-e:{:[(c x)&t x;-100;+/x]}
+/ e[v]aluate position (just sum up the board, special case for checkmate)
+v:{:[(c x)&t x;-100;+/x]}
 
 / make move
+/ TODO: pawn promotion
 / x:board, y:move
 m:{@[x;y;:;0,*x@y]}
-
-/ print board and read next move
-P:{{`0:'x,"\n"}'12 10#{"/qrbnkp.PKNBRQ"@(?b@<b)?x}'|x;+/(1 10*)'(-97 -47+)'_ic 0 2_ 0:`}
 
 / terminal position
 t:{0=#l x}
 
-/negamax search: return best child of root node
-/x:board, y:depth, z: color
-q:{:[(t b)|0=y;:z*e x;:|/-_f[;y-1;-z]'|:'-:'m[x;]'119-l[|-x]]}
+/ print board and read next move
+P:{`0:"\n"/|12 10#{x@(?b@<b)?y}["qrbnkp.PKNBR/Q";]'|x;+/'(1 10*)'(-96 -47+)'_ic 0 2_ 0:`}
 
-/while[~t b
-/b:m[x;P[]]
-/]
-/{~t x} {b:m[x;P[]];M:l b;m[b;q[|-b;3;-1];b]}/b
+/negamax search: return best child of root node
+/TODO:inline
+/x:board, y:depth, z: color
+q:{:[(t b)|0=y;z*v x;|/-q[;y-1;-z]'r'm[x;]'119-l r x]}
+
+/{~t x} {b:m[x;P[]];M:l b;m[b;q[r b;3;-1];b]}/b
