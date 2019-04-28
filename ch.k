@@ -59,7 +59,7 @@ e:{:[(c x)&t x;-100;+/x]}
 m:{@[x;y;:;0,*x@y]}
 
 / print board and read next move
-P:{{`0:'x,"\n"}'12 10#{"/qrbnkp.PKNBRQ"@(?b@<b)?x}'|x;{(10*-97+_ic *x)+-47+_ic *|x}'0 2_ 0:`}
+P:{{`0:'x,"\n"}'12 10#{"/qrbnkp.PKNBRQ"@(?b@<b)?x}'|x;+/(1 10*)'(-97 -47+)'_ic 0 2_ 0:`}
 
 / terminal position
 t:{0=#l x}
