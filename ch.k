@@ -1,6 +1,5 @@
 / ch.k
 / Chess engine
-/ start position
 /
 / wrap a row in null boundary squares
 w:{(,0N),x,,0N}
@@ -15,6 +14,8 @@ b:(20#0N),/(w'h),/(4#,w 8#0),(w'|(-h)),20#0N
 / Sliding piece logic
 /join with negated self
 j:{x,-x}
+
+/ directions
 D:j 9 11
 R:j 1 10
 d:D,R
@@ -31,6 +32,8 @@ f:{(~0<x)&~0N=x}
 / x: board, y: square for all generators
 
 / pseudolegal moves for a board
+/ TODO: fix pawn generator to reuse code for advancing cases
+/ something like v:if[y<40;10 20;,10];...
 p:{[b],/{x,'((
 {y+((,20)@&(y<40)&0=x@y+20),((,10)@&0=x@y+10),9 11@&{(x<0)&~x=0N}x@y+9 11}
 {y+d@&f x@y+d}
@@ -48,28 +51,24 @@ c:{o:,/119-p[|-x];~(#o)=o?x?2}
 / x:board
 l:{M:p x;M@&~c'm[x;]'M}
 
-/ evaluate position
-e:{+/pv@'x}
-
-/ read move from input in extended algebraic form (e.g. e2e4)
-i:{{(10*-97+_ic *x)+-47+_ic *|x}'0 2_ 0:`}
+/ evaluate position (just sum up the board, special case for checkmate)
+e:{:[(c x)&t x;-100;+/x]}
 
 / make move
-/ x:board, y:move (a move is a from, delta tuple)
+/ x:board, y:move
 m:{@[x;y;:;0,*x@y]}
 
-/ print board TODO: combine with read move
-P:{{`0:,'x,"\n"}'12 10#{"/qrbnkp.PKNBRQ"@(?b@<b)?x}'|x}
+/ print board and read next move
+P:{{`0:'x,"\n"}'12 10#{"/qrbnkp.PKNBRQ"@(?b@<b)?x}'|x;{(10*-97+_ic *x)+-47+_ic *|x}'0 2_ 0:`}
 
 / terminal position
 t:{0=#l x}
 
-/negamax search
+/negamax search: return best child of root node
 /x:board, y:depth, z: color
-q:{:[0=y;e x;t y;e x;|/_f[;d-1]'m[x;]'l x]}
+q:{:[(t b)|0=y;:z*e x;:|/-_f[;y-1;-z]'|:'-:'m[x;]'119-l[|-x]]}
 
 /while[~t b
-/P[]
-/M:m[b;i[]]
-/b:m[q[g;3;-1];g]
+/b:m[x;P[]]
 /]
+/{~t x} {b:m[x;P[]];M:l b;m[b;q[|-b;3;-1];b]}/b
