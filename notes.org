@@ -1,0 +1,99 @@
+* Top-level algorithm
+
+movingSide := white
+while (no checkmate, stalemate or draw for movingSide):
+  if moving side is white:
+    makeMove(board, getMoveFromUser())
+  else:
+    makeMove(board, negamax(board, 3, movingSide))
+
+* Negamax
+
+#+BEGIN_SRC
+
+negamax: {[n,d,c]
+  :[
+    d = 0; eval n;
+    terminal[n]; eval n;
+    / this is max over curried recursion on each legalmove
+    |/_f[;d-1;-c]' legalmoves[n,c]
+  ]
+}
+
+terminal: checkmate or stalemate
+#+END_SRC
+
+* Move generation
+
+Pseudolegal moves: all moves following the movement rules
+Legal moves: pseudolegal moves, minus moves that would leave the player in check
+
+Check does not have to be a legal move! So to find out whether the king is in check, you only have to generate the pseudolegal moves of the opponent. I think it's impossible for castling and en passant to be relevant here, too.
+
+piece representation:
+K: 999
+Q: 9
+R: 5
+B: 4
+N: 3
+P: 1
+
+#+BEGIN_SRC
+lmvs: {[b;c]
+  ksq: b?999*c / king's square
+  filter[{opmvs:plmvs[makemv[x;b]]
+          (# opmoves)=opmvs?ksq}
+         plmvs[b;c]]
+}
+#+END_SRC
+
+pawns: 10*color if empty; ne/nw * side if occupied by enemy or en passant
+knights: permutations of -1, 1, 2, -2 where abs(x) != abs(y) which are empty or occupied by enemy
+bishops: diagonal rays
+rooks: rank and file rays
+queen: all rays
+king: all adjacent squares, plus castling if applicable
+
+castling is legal if king can _legally_ move e/w, has castle rights, rook can legally move to its destination, and intermediate square is not attacked
+
+(open question: is it possible to avoid checking legal moves by doing a quiescence search? this would require generating captures separately from other moves, but given the special cases of pawns and ray pieces that might end up saving code)
+
+* Board representation
+
+List of successive game states? (We're not really worried about performance here...)
+
+Pieces as integers? null for boundary, 0 for blank
+predicates needed for spaces:
+
+friend?
+foe?
+empty?
+
+=friend?= and =foe?= normally would need to be color-aware -- accept an extra parameter for color, perhaps, and dispatch on it to choose pos or neg as implementations. But there is an alternative, which is to implement everything from the perspective of white (positive is friend, negative is foe) and simply negate the board when generating moves for black.
+
+If this is how pawn moves are to be handled as well, need to flip the board as well as negate it, and then invert all the moves. (Inverting a move is just subtracting each component from 119, I think.)
+in:{[n;h](#h)=h?n}
+friend:in[c*pieces;]
+foe:in[pieces;]
+need to store: board, castle rights, halfmove count, en passant square
+
+
+square-centric or piece-centric?
+if square-centric, 10x12 mailbox seems simplist
+
+what does move gen look like for a piece-centric representation?
+game: {
+  black: {
+    k: [e1]
+    q: [d1]
+    r: [a1 h1]
+    b: [c1 f1]
+    n: [b1 g1]
+    p: {x,2}' a-h
+  }
+  ...
+}
+
+* Misc
+
+Don't print the board? just print moves

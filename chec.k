@@ -18,9 +18,6 @@ R:j 1 10
 Q:D,R
 N:j 8 12 19 21
 
-/ print board
-pb:{{`0:x,"\n"}'12 10#|,/{"q...rbnkp.PKNBR..|Q"@x+9}'x}
-
 / ray sliders
 S:{[b;p;d],/{{t:y+z;:[0=x@t;t,_f[x;t;z];0>x@t;,t;()]}[b;p;x]}'d}
 
@@ -51,9 +48,19 @@ r:{|-@[x;&8=x;:;-8]}
 i:119-
 
 / make move
-m:{@[x;y;:;0,x@*y]}
+m:{`0:"making move: ",(,/3$y),"\n";@[x;y;:;0,x@*y]}
 
 / check predicate (see if king's square is in opponent's pseudolegal moves)
 c:{o:,/i p r x;(#o)<o?x?2}
 
+/ legal moves
 l:{M:p x;M@&~c'm[x;]'M}
+
+/ terminal position?
+t:{0=#l x}
+
+/ print board and read next move
+P:{{`0:x,"\n"}'12 10#|,/{"q...rbnkp.PKNBR..|Q"@x+9}'x;+/'(1 10*)'(-96 -47+)'_ic 0 2_ 0:`}
+
+/{~t x}
+{B:m[x;P x]; m[B;1?i l r B]} b
